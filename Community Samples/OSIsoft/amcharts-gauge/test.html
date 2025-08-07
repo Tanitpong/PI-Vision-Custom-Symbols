@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>amCharts 5 Gauge Test</title>
+    <style>
+        #container {
+            width: 500px;
+            height: 500px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+
+    <!-- amCharts 5 Libraries -->
+    <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/radar.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+
+    <!-- PI Vision Mock -->
+    <script>
+        var PIVisualization = {};
+        PIVisualization.Extensibility = {
+            Enums: {
+                DatasourceBehaviors: {
+                    Single: 'Single'
+                }
+            }
+        };
+        PIVisualization.symbolCatalog = {
+            register: function(def) {
+                // Store the definition
+                window.customSymbolDefinition = def;
+            }
+        };
+
+        function getPIVisionMock() {
+            var CS = {};
+            CS.Extensibility = PIVisualization.Extensibility;
+            CS.symbolCatalog = PIVisualization.symbolCatalog;
+            CS.deriveVisualizationFromBase = function(vis) {
+                function Base() {}
+                Base.prototype.init = function() {};
+                vis.prototype = new Base();
+                vis.prototype.constructor = vis;
+            };
+            return CS;
+        }
+
+        window.PIVisualization = getPIVisionMock();
+    </script>
+
+    <!-- Custom Symbol -->
+    <script src="sym-amcharts-RadialGauge-v5.js"></script>
+
+    <!-- Test Script -->
+    <script>
+        window.onload = function() {
+            // Mock the PI Vision environment
+            var scope = {
+                config: window.customSymbolDefinition.getDefaultConfig(),
+                value: 50,
+                label: 'Test Label'
+            };
+
+            // A mock of the jQuery-like object returned by elem.find
+            var mockElement = {
+                0: document.getElementById('container'),
+                find: function() { return { 0: {} }; }
+            };
+
+            // The symbol generates a random ID for the container. We need to intercept this.
+            var originalContainer = document.getElementById('container');
+            Object.defineProperty(mockElement, 0, {
+                get: function() { return originalContainer; },
+                set: function(val) { /* ignore */ }
+            });
+            mockElement[0].id = 'container';
+
+
+            var elem = {
+                find: function(selector) {
+                    if (selector === '#container') {
+                        return mockElement;
+                    }
+                    return { 0: {}, find: function() { return { 0: {} }; } };
+                }
+            };
+
+            // Initialize the symbol
+            var symbol = new window.customSymbolDefinition.visObjectType();
+            symbol.init(scope, elem);
+
+            // Simulate a data update
+            var data = {
+                Value: '75',
+                Time: new Date().toLocaleTimeString(),
+                Label: 'Test Data'
+            };
+            symbol.onDataUpdate(data);
+
+            // Test configuration changes
+            setTimeout(function() {
+                scope.config.gaugeAngle = 120;
+                scope.config.gaugeZone2Color = "#ff0000";
+                symbol.onConfigChange(scope.config);
+            }, 2000);
+        };
+    </script>
+</body>
+</html>
